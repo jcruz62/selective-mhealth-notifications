@@ -6,20 +6,26 @@ At each decision point the app "rolled a die":
     - DiceRollType      : which kind of notification was eligible ("activity" or "diet")
     - IsDiceRollSuccess : 1 if the roll said "send", 0 if it said "stay silent"
 
-ASSUMPTION TO VERIFY in the data audit (brief, section 9 step 1):
-    Within activity-type rolls, P(send) = 0.25. If that holds, activity-roll rows
-    form a clean randomized comparison of "activity notification" vs "silent",
-    and the diet arm can be set aside for the main analysis.
+VERIFIED in 01_data_audit.ipynb:
+    - Die type is randomized about 50/50 (activity 0.500), then P(send) = 0.25
+      within each type (activity 0.2501). So P(activity notification) = 0.125
+      over all rolled decision points.
+    - Within activity-type rolls, send vs silent is a clean randomized
+      comparison with propensity 0.25, which is what build_activity_table uses.
+    - 287 of the 294 participants form the study's core cohort (coreCohortID.csv).
+    - The study treats a decision point as "available" when heart rate was
+      detected in the 30 minutes before the roll; the outcome is almost never
+      missing when available.
 """
 
 import pandas as pd
 
-from nudge.paths import MYBPMYLIFE_DIR
+from nudge.paths import MYBPMYLIFE_DIR, MYBPMYLIFE_REPO_DIR
 
 
 # Columns measured BEFORE the decision -> allowed as model features.
 PRE_DECISION_FEATURES = [
-    "TimeOfDay",                            # Morning / Midday / Afternoon / Evening (check levels)
+    "TimeOfDay",                            # Morning / Lunch / Afternoon / Evening (verified)
     "TimeEnrollment_to_PrefDate_days",      # study day
     "SumValues_Steps_30minBefore",          # recent activity
     "SumValues_WearTime_hr_30minBefore",    # was the watch being worn?
@@ -46,9 +52,21 @@ def load_moderator_data():
     return table
 
 
-def build_activity_table(mrt_table, assumed_send_probability=0.25):
+def load_core_cohort_ids():
+    """Return the set of the 287 participant IDs the study team analyzed."""
+    file_path = MYBPMYLIFE_REPO_DIR / "coreCohortID.csv"
+    cohort_table = pd.read_csv(filepath_or_buffer=file_path)
+    return set(cohort_table["ParticipantIdentifier"])
+
+
+def build_activity_table(mrt_table, assumed_send_probability=0.25,
+                         restrict_to_core_cohort=True, available_only=False):
     """
     Keep only activity-type decision points and add the columns the policy code expects.
+
+    restrict_to_core_cohort : keep only the 287 analyzed participants (matches the paper)
+    available_only          : keep only rows with heart rate in the 30 min before
+                              (the study's availability definition)
 
     Returns a DataFrame with:
         participant_id, the PRE_DECISION_FEATURES, action (1 = send, 0 = silent),
@@ -57,6 +75,15 @@ def build_activity_table(mrt_table, assumed_send_probability=0.25):
     # Boolean mask: True for rows where the die was rolled for an activity message.
     is_activity_roll = mrt_table["DiceRollType"] == "activity"
     activity_rows = mrt_table.loc[is_activity_roll].copy()
+
+    if restrict_to_core_cohort:
+        core_ids = load_core_cohort_ids()
+        is_core = activity_rows["ParticipantIdentifier"].isin(core_ids)
+        activity_rows = activity_rows.loc[is_core]
+
+    if available_only:
+        is_available = activity_rows["IsPresent_HeartRate_30minBefore"] == 1
+        activity_rows = activity_rows.loc[is_available]
 
     # Rename to short, readable names.
     activity_rows["participant_id"] = activity_rows["ParticipantIdentifier"]

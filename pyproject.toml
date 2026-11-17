@@ -1,0 +1,14 @@
+# This file lets you install the project's own code (src/nudge) as a package,
+# so any notebook can simply write `from nudge import data`.
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nudge"
+version = "0.1.0"
+description = "The Cost of a Nudge: learning when an activity notification is worth sending (CSE 258R project)"
+requires-python = ">=3.10"
+
+[tool.setuptools.packages.find]
+where = ["src"]

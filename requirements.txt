@@ -1,0 +1,17 @@
+# Core data handling
+numpy>=1.26
+pandas>=2.1
+openpyxl>=3.1          # reads the myBPmyLife data dictionary (.xlsx)
+
+# Modeling and statistics
+scikit-learn>=1.4      # regularized regression, kNN, trees (course baselines)
+scipy>=1.11
+statsmodels>=0.14      # regression with cluster-robust standard errors
+
+# Plotting
+matplotlib>=3.8
+
+# Notebooks (Assignment 2 is a notebook exported to HTML)
+jupyterlab>=4.0
+nbconvert>=7.0
+ipykernel>=6.0

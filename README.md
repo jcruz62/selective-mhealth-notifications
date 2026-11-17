@@ -77,7 +77,7 @@ selective-mhealth-notifications/
 
 ## Build plan
 
-- [ ] **1. Data audit.** Run `01_data_audit.ipynb`, fill in `docs/variable_map.md`, confirm myBPmyLife vs HeartSteps.
+- [x] **1. Data audit.** Run `01_data_audit.ipynb`, fill in `docs/variable_map.md`, confirm myBPmyLife vs HeartSteps.
 - [ ] **2. Replicate a published fact.** Reproduce the paper's average effect of activity notifications on steps.
 - [ ] **3. Simple baselines.** Time-of-day rule plus a regularized outcome model; IPW evaluation on held-out participants.
 - [ ] **4. Cautious policy.** Estimate benefit and uncertainty; tune k and λ on training data only; compare at matched notification budgets.

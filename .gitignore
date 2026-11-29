@@ -1,8 +1,5 @@
-# --- Data: never commit raw or processed data (download it with scripts/download_data.py) ---
-data/raw/*
-data/processed/*
-!data/raw/.gitkeep
-!data/processed/.gitkeep
+# --- Data: never commit the trial data (download it from osf.io/w3szp) ---
+*.rds
 
 # --- Python ---
 __pycache__/

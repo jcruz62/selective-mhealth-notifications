@@ -1,96 +1,44 @@
 # The Cost of a Nudge
 
-**Learning when an activity notification is worth sending.** CSE 258R course project (Assignment 2).
+CSE 258R Assignment 2 · Jade Cruz, Haoyang Huang, Yiyi Zhu · UC San Diego, November 2026
 
-Can a machine-learning notification policy send **fewer** walking reminders while keeping their estimated benefit on short-term physical activity? The "recommendation" here is an action, *send* or *stay silent*. We learn it from a micro-randomized trial, where the reminders were randomized, so the logged send probabilities let us evaluate new policies off-policy.
+Can a targeted notification policy keep most of the benefit with half the notifications?
 
-## Research questions
-
-| | Question |
-|---|---|
-| **Primary** | Can an uncertainty-aware policy cut the notification rate while preserving estimated 60-minute step outcomes vs practical baselines? |
-| **Generalization** | Does it hold on entirely held-out participants? |
-| **Exploratory** | Which pre-notification contexts go with larger or more uncertain estimated benefit? |
-| **Sensitivity** | How much do conclusions move with missing steps, feature choice, and policy assumptions? |
-
-A null result (no policy beats a simple rule) is a valid, reportable outcome.
+Each evening at 8 PM, an app either sends a notification or stays silent. We treat that as a recommendation problem with a budget: pick which person-days get a notification so that people still open the app as often as possible. The outcome is whether the person opens the app between 8 and 9 PM.
 
 ## Data
 
-| | myBPmyLife (primary) | HeartSteps V1 (backup) |
-|---|---|---|
-| Source | [WIRED-L-um/MRT_myBPmyLife](https://github.com/WIRED-L-um/MRT_myBPmyLife) | [klasnja/HeartStepsV1](https://github.com/klasnja/HeartStepsV1) |
-| Participants | 294 in file (287 analyzed in paper) | 37 |
-| Decision points | 193,723 | up to 5/day for 6 weeks |
-| Outcome | steps in 60 min after decision | steps in 30 min after decision |
+The Drink Less micro-randomized trial (Bell et al., JMIR mHealth uHealth 2023): 349 new users, 30 days each, 10,470 person-days. On each day, a notification was sent at random with probability 0.6.
 
-Data is **not committed**. Download it with the script below; see [`data/README.md`](data/README.md).
+The data is public on OSF: https://osf.io/w3szp. Download `FINAL Dataset_A.rds` from the Data folder and put it in the same folder as the notebook. The data file is not included in this repo.
 
-## Setup
+## Files
+
+| File | What it is |
+|---|---|
+| `cost_of_a_nudge_workbook.ipynb` | The full analysis: data and features, replication, exploratory analysis, course baselines, policy learning, held-out evaluation, primary test, sensitivity analyses, feature ablation, figures |
+| `cost_of_a_nudge_workbook.html` | The same notebook, already run, with all outputs |
+| `requirements.txt` | Python packages |
+
+## How to run
 
 ```bash
-# 1. Clone and enter the repo
-git clone https://github.com/jcruz62/selective-mhealth-notifications.git
-cd selective-mhealth-notifications
-
-# 2a. Conda (recommended)
-conda env create --file environment.yml
-conda activate nudge
-
-# 2b. ...or a plain virtual environment
-python -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-pip install -e .                   # makes `from nudge import ...` work in notebooks
-
-# 3. Download the data (about 100 MB)
-python scripts/download_data.py
-
-# 4. Open the notebooks
-jupyter lab
+jupyter notebook cost_of_a_nudge_workbook.ipynb
 ```
 
-## Repo layout
+Then run all cells. The full-pipeline bootstraps take a while (the logistic model's 1,000 replicates take about 3 minutes on 2 cores, and the sensitivity and ablation runs add more). Every random step has a fixed seed.
 
-```
-selective-mhealth-notifications/
-├── data/
-│   ├── raw/              # downloaded datasets (git-ignored)
-│   └── processed/        # cleaned tables you create (git-ignored)
-├── docs/
-│   └── variable_map.md   # what each column means; fill in during the audit
-├── notebooks/
-│   └── 01_data_audit.ipynb
-├── reports/figures/      # saved plots for the write-up and video
-├── scripts/
-│   └── download_data.py
-├── src/nudge/            # shared code, imported by notebooks
-│   ├── paths.py          # every file path in one place
-│   ├── data.py           # load CSVs, build the activity-vs-silent table
-│   ├── split.py          # train/test split by participant
-│   ├── policies.py       # never-send (done), time-of-day rule, uncertainty-aware (TODO)
-│   └── evaluation.py     # notification rate (done), IPW value, cluster bootstrap (TODO)
-├── environment.yml
-├── requirements.txt
-└── pyproject.toml
-```
+## Main results
 
-## Build plan
+All results are on people the model never saw (5-fold cross-fitting by person), with doubly robust policy values and 95% intervals from a full-pipeline participant bootstrap.
 
-- [x] **1. Data audit.** Run `01_data_audit.ipynb`, fill in `docs/variable_map.md`, confirm myBPmyLife vs HeartSteps.
-- [ ] **2. Replicate a published fact.** Reproduce the paper's average effect of activity notifications on steps.
-- [ ] **3. Simple baselines.** Time-of-day rule plus a regularized outcome model; IPW evaluation on held-out participants.
-- [ ] **4. Cautious policy.** Estimate benefit and uncertainty; tune k and λ on training data only; compare at matched notification budgets.
-- [ ] **5. Write-up.** Figures, confidence intervals, null and sensitivity results; export the notebook to HTML.
+- The notification works on average: risk ratio 3.48 (95% CI 2.82 to 4.26), matching the paper's 3.52.
+- At a 50% send rate, the learned policy keeps 91% of the gain from always sending (82% to 93%). The primary test (keep at least 80%) passes, with a margin of +0.96 points (0.13 to 1.24).
+- It beats a random policy at the same send rate by 3.7 points (2.5 to 4.2).
+- Boosted trees predict better than logistic regression but do not decide better (88% kept, fails the test).
+- Running history and study day carry the policy. Dropping either one pushes it down to the 80% bar.
 
-## Assignment 2 deliverables
+## Limitations
 
-- Documented Jupyter notebook exported to HTML (task, EDA, modeling, evaluation, related work)
-- ~20-minute presentation video (link)
-- Peer-grading report
-
-## Key references
-
-1. Golbus et al. (2026). *Impact of Push Notifications on Physical Activity and Sodium Intake Among Patients With Hypertension.* JMIR 28:e78218.
-2. Klasnja et al. (2019). *Efficacy of Contextually Tailored Suggestions for Physical Activity: A Micro-randomized Optimization Trial of HeartSteps.* Ann Behav Med 53(6).
-3. Liao et al. (2020). *Personalized HeartSteps: A Reinforcement Learning Algorithm for Optimizing Physical Activity.* IMWUT.
+The outcome is app opens, not drinking. It is one trial over one month. Fewer notifications does not show that people felt less bothered. The 80% bar was set after looking at raw splits, but before any policy was scored. Policies are scored on logged data, not deployed.

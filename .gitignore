@@ -17,3 +17,6 @@ venv/
 __MACOSX/
 .vscode/
 .idea/
+
+# --- Video ---
+*.mp4
